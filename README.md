@@ -30,6 +30,15 @@ To integrate the Power sensor into the energy dashboard, use the "Integral
 Sensor" helper to create a Left Riemann sum sensor based on the reclaim power
 sensor, this will produce accumulating KWh for use in energy dashboard.
 
+# Exporting history
+
+The `reclaimenergy.export_history` action writes the readings and fault log held
+in Reclaim Energy's cloud to CSV files in the `reclaim_export` folder of your
+Home Assistant config. It exports the last 30 days unless you give a start and
+end date. Times are the controller's local time. Long ranges make many requests,
+so avoid scheduling them. This relies on the same guest access as the Reclaim
+app, which Reclaim could change at any time.
+
 # Installation
 
 The simplest method is using 'HACS':

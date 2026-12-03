@@ -209,5 +209,21 @@
                 "name": "Mode 7 Duration"
             }
         }
+    },
+    "services": {
+        "export_history": {
+            "name": "Export history",
+            "description": "Write the history held in Reclaim Energy's cloud to CSV files in the reclaim_export folder. Defaults to the last 30 days.",
+            "fields": {
+                "start_date": {
+                    "name": "Start date",
+                    "description": "First day to export."
+                },
+                "end_date": {
+                    "name": "End date",
+                    "description": "Last day to export. Defaults to today."
+                }
+            }
+        }
     }
 }
