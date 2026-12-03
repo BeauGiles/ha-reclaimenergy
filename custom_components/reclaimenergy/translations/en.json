@@ -20,6 +20,9 @@
         "binary_sensor": {
             "heatpump_state": {
                 "name": "Heat Pump State"
+            },
+            "problem": {
+                "name": "Problem"
             }
         },
         "sensor": {
@@ -82,6 +85,51 @@
             },
             "wifi_channel": {
                 "name": "Wi-Fi Channel"
+            },
+            "error_text": {
+                "name": "Error"
+            },
+            "fault_text": {
+                "name": "Faults"
+            },
+            "firmware_version": {
+                "name": "Firmware Version"
+            },
+            "firmware_build": {
+                "name": "Firmware Build"
+            },
+            "cycle_duration": {
+                "name": "Current Cycle Run Time"
+            },
+            "cycle_on_temp": {
+                "name": "Current Cycle On Temp"
+            },
+            "cycle_off_temp": {
+                "name": "Current Cycle Off Temp"
+            },
+            "mode2_window": {
+                "name": "Mode 2 Window"
+            },
+            "mode3_window": {
+                "name": "Mode 3 Window"
+            },
+            "mode4_window": {
+                "name": "Mode 4 Window"
+            },
+            "boost_duration": {
+                "name": "Boost Run Time"
+            },
+            "mode8_duration": {
+                "name": "Mode 8 Run Time"
+            },
+            "mode8_on_temp": {
+                "name": "Mode 8 On Temp"
+            },
+            "mode8_off_temp": {
+                "name": "Mode 8 Off Temp"
+            },
+            "controller_clock": {
+                "name": "Controller Clock"
             }
         },
         "switch": {
