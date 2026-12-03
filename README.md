@@ -15,7 +15,8 @@ It currently exposes the following entities:
 - Boost switch (Current boost state and ability to turn boost on and off)
 
 A Problem binary sensor, Error and Faults text sensors, the controller clock,
-firmware and hardware version, tank model, current cycle, off-peak/PV windows, boost and holiday settings are also
+firmware and hardware version, tank model, current cycle, off-peak/PV windows, boost and holiday settings, and default
+on/off temperatures are also
 reported (read-only). See [error codes](docs/error-codes.md) and the
 [register list](docs/app-registers.md).
 

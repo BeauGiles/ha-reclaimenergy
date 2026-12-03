@@ -133,6 +133,21 @@
             },
             "tank_model": {
                 "name": "Tank Model"
+            },
+            "default_on_temp": {
+                "name": "Default On Temp"
+            },
+            "default_off_temp": {
+                "name": "Default Off Temp"
+            },
+            "location": {
+                "name": "Location"
+            },
+            "auto_time": {
+                "name": "Automatic Time"
+            },
+            "auto_dst": {
+                "name": "Automatic Daylight Saving"
             }
         },
         "switch": {

@@ -148,6 +148,11 @@ class ReclaimState:
         )
     )
 
+    # order of the locations in the app
+    locations = dict(
+        enumerate(["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "NZ"])
+    )
+
     modbus_map = {
         "mode": (
             40964,
@@ -184,6 +189,11 @@ class ReclaimState:
         **{f"error_history_{i}": (202 + i, None, None) for i in range(1, 9)},
         "hardware_version": (17, lambda x: f"{x >> 8}.{x & 0xFF}", None),
         "tank_model": (41010, lambda x: ReclaimState.tank_models.get(x, "Unknown"), None),
+        "default_on_temp": (40962, half, None),
+        "default_off_temp": (40963, half, None),
+        "auto_time": (65302, lambda x: "On" if x else "Off", None),
+        "location": (65303, lambda x: ReclaimState.locations.get(x, "Other"), None),
+        "auto_dst": (65304, lambda x: "On" if x else "Off", None),
         "cycle_duration": (242, hours, None),
         "cycle_on_temp": (243, half, None),
         "cycle_off_temp": (244, half, None),
