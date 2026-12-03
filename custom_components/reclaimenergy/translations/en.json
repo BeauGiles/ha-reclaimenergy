@@ -64,6 +64,24 @@
             },
             "waterspeed": {
                 "name": "Water Pump Speed"
+            },
+            "error_code": {
+                "name": "Error Code"
+            },
+            "fault_flags_1": {
+                "name": "Fault Flags 1"
+            },
+            "fault_flags_2": {
+                "name": "Fault Flags 2"
+            },
+            "pv_input": {
+                "name": "PV Input Status"
+            },
+            "wifi_signal": {
+                "name": "Wi-Fi Signal"
+            },
+            "wifi_channel": {
+                "name": "Wi-Fi Channel"
             }
         },
         "switch": {

@@ -9,6 +9,8 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
     UnitOfElectricCurrent,
     UnitOfPower,
     UnitOfTemperature,
@@ -47,6 +49,12 @@ async def async_setup_entry(
             FanSpeed(coordinator=entry.runtime_data),
             CompressorSpeed(coordinator=entry.runtime_data),
             WaterPumpSpeed(coordinator=entry.runtime_data),
+            ErrorCodeSensor(coordinator=entry.runtime_data),
+            FaultFlags1Sensor(coordinator=entry.runtime_data),
+            FaultFlags2Sensor(coordinator=entry.runtime_data),
+            PVInputSensor(coordinator=entry.runtime_data),
+            WifiSignalSensor(coordinator=entry.runtime_data),
+            WifiChannelSensor(coordinator=entry.runtime_data),
         ]
     )
 
@@ -195,3 +203,61 @@ class FanSpeed(ReclaimV2SensorBase):
     _attr_native_unit_of_measurement = "rpm"
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_translation_key = "fanspeed"
+
+
+class ReclaimV2DiagnosticSensor(ReclaimV2SensorBase):
+    """Base class for diagnostic sensors reporting raw controller values."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+
+class ErrorCodeSensor(ReclaimV2DiagnosticSensor):
+    """Represents the current error code, with the raw error history."""
+
+    _attr_translation_key = "error_code"
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        data = self.coordinator.data
+        history = [
+            getattr(data, f"error_history_{i}", None) for i in range(1, 9)
+        ]
+        # write acknowledgements carry a single register, so keep the old history
+        if None not in history:
+            self._attr_extra_state_attributes = {"history": history}
+        super()._handle_coordinator_update()
+
+
+class FaultFlags1Sensor(ReclaimV2DiagnosticSensor):
+    """Represents the first fault flag register."""
+
+    _attr_translation_key = "fault_flags_1"
+
+
+class FaultFlags2Sensor(ReclaimV2DiagnosticSensor):
+    """Represents the second fault flag register."""
+
+    _attr_translation_key = "fault_flags_2"
+
+
+class PVInputSensor(ReclaimV2DiagnosticSensor):
+    """Represents the PV input status."""
+
+    _attr_translation_key = "pv_input"
+
+
+class WifiSignalSensor(ReclaimV2DiagnosticSensor):
+    """Represents the controller Wi-Fi signal strength."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
+    _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_translation_key = "wifi_signal"
+
+
+class WifiChannelSensor(ReclaimV2DiagnosticSensor):
+    """Represents the controller Wi-Fi channel."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "wifi_channel"
