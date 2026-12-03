@@ -72,6 +72,11 @@ async def async_setup_entry(
             Mode8OnTemp(coordinator=entry.runtime_data),
             Mode8OffTemp(coordinator=entry.runtime_data),
             ControllerClock(coordinator=entry.runtime_data),
+            DefaultOnTemp(coordinator=entry.runtime_data),
+            DefaultOffTemp(coordinator=entry.runtime_data),
+            Location(coordinator=entry.runtime_data),
+            AutoTime(coordinator=entry.runtime_data),
+            AutoDST(coordinator=entry.runtime_data),
         ]
     )
 
@@ -397,3 +402,36 @@ class ControllerClock(ReclaimV2DiagnosticSensor):
                 tzinfo=dt_util.DEFAULT_TIME_ZONE
             )
             self.async_write_ha_state()
+
+
+class DefaultOnTemp(ReclaimV2SettingTemp):
+    """Represents the default on temp setting."""
+
+    _attr_translation_key = "default_on_temp"
+
+
+class DefaultOffTemp(ReclaimV2SettingTemp):
+    """Represents the default off temp setting."""
+
+    _attr_translation_key = "default_off_temp"
+
+
+class Location(ReclaimV2DiagnosticSensor):
+    """Represents the location setting."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "location"
+
+
+class AutoTime(ReclaimV2DiagnosticSensor):
+    """Represents the automatic time setting."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "auto_time"
+
+
+class AutoDST(ReclaimV2DiagnosticSensor):
+    """Represents the automatic daylight saving setting."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "auto_dst"
