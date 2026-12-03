@@ -5,7 +5,7 @@
     "@david-collett"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": ["http", "persistent_notification"],
   "documentation": "https://github.com/david-collett/reclaimenergy",
   "issue_tracker": "https://github.com/david-collett/reclaimenergy/issues",
   "homekit": {},
