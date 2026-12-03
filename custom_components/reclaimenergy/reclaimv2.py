@@ -1,6 +1,7 @@
 """Reclaim Energy V2 Heat Pump Hot Water System Controller."""
 
 import asyncio
+from datetime import datetime
 import json
 import logging
 import ssl
@@ -9,6 +10,8 @@ from typing import Any
 import aiomqtt
 import boto3
 import botocore
+
+from .codes import ERROR_CODES, FAULT_FLAGS_1, FAULT_FLAGS_2, NO_ERROR
 
 AWS_REGION_NAME = "ap-southeast-2"
 AWS_IDENTITY_POOL = "ap-southeast-2:e04c5d62-0c40-4eac-a343-27d5f76c4920"
@@ -86,6 +89,16 @@ def ushort(x: int):
     return x - 65536 if x & 0x8000 else x
 
 
+def hours(x: int) -> int:
+    """Hour values are held in the high byte."""
+    return x >> 8
+
+
+def half(x: int) -> float:
+    """Temperatures are held in half degrees."""
+    return x / 2
+
+
 class ReclaimState:
     """Represents the current system state."""
 
@@ -112,6 +125,28 @@ class ReclaimState:
         7: "On (Legionella, Inactive)",
         8: "Purging (Inactive)",
     }
+
+    # order of the tank types in the app
+    tank_models = dict(
+        enumerate(
+            [
+                "None",
+                "APS160TH",
+                "APS250TH",
+                "APS315SH",
+                "APS315TH",
+                "APS400TH",
+                "EWA-250HPT",
+                "EWA-315HPT",
+                "RE160AGLH",
+                "RE250AGLH",
+                "RE315AGLH",
+                "RE400AGLH",
+                "TS300",
+                "Other",
+            ]
+        )
+    )
 
     modbus_map = {
         "mode": (
@@ -147,6 +182,27 @@ class ReclaimState:
         "wifi_channel": (150, lambda x: x >> 8, None),
         "error_code": (202, None, None),
         **{f"error_history_{i}": (202 + i, None, None) for i in range(1, 9)},
+        "hardware_version": (17, lambda x: f"{x >> 8}.{x & 0xFF}", None),
+        "tank_model": (41010, lambda x: ReclaimState.tank_models.get(x, "Unknown"), None),
+        "cycle_duration": (242, hours, None),
+        "cycle_on_temp": (243, half, None),
+        "cycle_off_temp": (244, half, None),
+        "mode2_start": (40965, hours, None),
+        "mode2_duration": (40966, hours, None),
+        "mode3_start": (40967, hours, None),
+        "mode3_duration": (40968, hours, None),
+        "mode4_start": (40969, hours, None),
+        "mode4_duration": (40970, hours, None),
+        "boost_duration": (40982, hours, None),
+        "mode8_duration": (41002, hours, None),
+        "mode8_on_temp": (41003, half, None),
+        "mode8_off_temp": (41004, half, None),
+        "clock_year": (65296, None, None),
+        "clock_month": (65297, None, None),
+        "clock_day": (65298, None, None),
+        "clock_hour": (65299, None, None),
+        "clock_minute": (65300, None, None),
+        "clock_second": (65305, None, None),
         "mode5_timer1_start": (40971, lambda x: int(x / 256), lambda x: x * 256),
         "mode5_timer1_duration": (40972, lambda x: int(x / 256), lambda x: x * 256),
         "mode5_timer2_start": (40973, lambda x: int(x / 256), lambda x: x * 256),
@@ -171,6 +227,79 @@ class ReclaimState:
     def __init__(self, data: dict) -> None:
         """Initialise with modbus data."""
         self.data = data
+
+    @property
+    def firmware_version(self) -> str:
+        """Firmware version as the app shows it, e.g. 1.04B1."""
+        try:
+            version, build = self.data[18], self.data[19]
+        except KeyError as e:
+            raise AttributeError from e
+        return f"{version >> 8}.{version & 0xFF:02d}B{build >> 8}"
+
+    @property
+    def error_text(self) -> str:
+        """Message for the current error code."""
+        code = self.error_code
+        if code in NO_ERROR:
+            return "No error"
+        return ERROR_CODES.get(code, f"Unknown error ({code})")
+
+    @property
+    def active_faults(self) -> list[str]:
+        """Messages for every fault flag bit that is set."""
+        return [
+            table.get(bit, f"Unknown fault (register {reg}, bit {bit})")
+            for reg, value, table in (
+                (48, self.fault_flags_1, FAULT_FLAGS_1),
+                (49, self.fault_flags_2, FAULT_FLAGS_2),
+            )
+            for bit in range(16)
+            if value & (1 << bit)
+        ]
+
+    @property
+    def fault_text(self) -> str:
+        """Active faults as one string, within the state length limit."""
+        return ", ".join(self.active_faults)[:255] or "None"
+
+    @property
+    def problem(self) -> bool:
+        """Whether an error code or fault flag is set."""
+        return bool(self.active_faults) or self.error_code not in NO_ERROR
+
+    def _window(self, start: int, duration: int) -> str:
+        return f"{start:02d}:00 to {(start + duration) % 24:02d}:00"
+
+    @property
+    def mode2_window(self) -> str:
+        """Off-Peak 1 run window."""
+        return self._window(self.mode2_start, self.mode2_duration)
+
+    @property
+    def mode3_window(self) -> str:
+        """Off-Peak 2 run window."""
+        return self._window(self.mode3_start, self.mode3_duration)
+
+    @property
+    def mode4_window(self) -> str:
+        """PV Connectivity run window."""
+        return self._window(self.mode4_start, self.mode4_duration)
+
+    @property
+    def controller_clock(self) -> datetime:
+        """Controller local time, without a time zone."""
+        try:
+            return datetime(
+                self.clock_year,
+                self.clock_month,
+                self.clock_day,
+                self.clock_hour,
+                self.clock_minute,
+                self.clock_second,
+            )
+        except ValueError as e:
+            raise AttributeError from e
 
     def __getattr__(self, name: str):
         """Return a processed attribute."""

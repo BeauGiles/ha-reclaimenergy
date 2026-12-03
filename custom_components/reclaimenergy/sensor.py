@@ -18,6 +18,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from .entity import ReclaimV2Entity
 from .reclaimv2 import ReclaimState
@@ -55,6 +56,22 @@ async def async_setup_entry(
             PVInputSensor(coordinator=entry.runtime_data),
             WifiSignalSensor(coordinator=entry.runtime_data),
             WifiChannelSensor(coordinator=entry.runtime_data),
+            ErrorTextSensor(coordinator=entry.runtime_data),
+            FaultTextSensor(coordinator=entry.runtime_data),
+            FirmwareVersion(coordinator=entry.runtime_data),
+            HardwareVersion(coordinator=entry.runtime_data),
+            TankModel(coordinator=entry.runtime_data),
+            CycleDuration(coordinator=entry.runtime_data),
+            CycleOnTemp(coordinator=entry.runtime_data),
+            CycleOffTemp(coordinator=entry.runtime_data),
+            Mode2Window(coordinator=entry.runtime_data),
+            Mode3Window(coordinator=entry.runtime_data),
+            Mode4Window(coordinator=entry.runtime_data),
+            BoostDuration(coordinator=entry.runtime_data),
+            Mode8Duration(coordinator=entry.runtime_data),
+            Mode8OnTemp(coordinator=entry.runtime_data),
+            Mode8OffTemp(coordinator=entry.runtime_data),
+            ControllerClock(coordinator=entry.runtime_data),
         ]
     )
 
@@ -261,3 +278,122 @@ class WifiChannelSensor(ReclaimV2DiagnosticSensor):
 
     _attr_entity_registry_enabled_default = False
     _attr_translation_key = "wifi_channel"
+
+
+class ReclaimV2HoursSensor(ReclaimV2DiagnosticSensor):
+    """Base class for run time settings."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.HOURS
+
+
+class ReclaimV2SettingTemp(ReclaimV2DiagnosticSensor):
+    """Base class for temperature settings."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+
+
+class ErrorTextSensor(ReclaimV2SensorBase):
+    """Represents the error."""
+
+    _attr_translation_key = "error_text"
+
+
+class FaultTextSensor(ReclaimV2SensorBase):
+    """Represents the faults."""
+
+    _attr_translation_key = "fault_text"
+
+
+class FirmwareVersion(ReclaimV2DiagnosticSensor):
+    """Represents the firmware version."""
+
+    _attr_translation_key = "firmware_version"
+
+
+class HardwareVersion(ReclaimV2DiagnosticSensor):
+    """Represents the hardware version."""
+
+    _attr_translation_key = "hardware_version"
+
+
+class TankModel(ReclaimV2DiagnosticSensor):
+    """Represents the configured tank model."""
+
+    _attr_translation_key = "tank_model"
+
+
+class CycleDuration(ReclaimV2HoursSensor):
+    """Represents the current cycle run time."""
+
+    _attr_translation_key = "cycle_duration"
+
+
+class CycleOnTemp(ReclaimV2SettingTemp):
+    """Represents the current cycle on temp."""
+
+    _attr_translation_key = "cycle_on_temp"
+
+
+class CycleOffTemp(ReclaimV2SettingTemp):
+    """Represents the current cycle off temp."""
+
+    _attr_translation_key = "cycle_off_temp"
+
+
+class Mode2Window(ReclaimV2DiagnosticSensor):
+    """Represents the mode 2 window."""
+
+    _attr_translation_key = "mode2_window"
+
+
+class Mode3Window(ReclaimV2DiagnosticSensor):
+    """Represents the mode 3 window."""
+
+    _attr_translation_key = "mode3_window"
+
+
+class Mode4Window(ReclaimV2DiagnosticSensor):
+    """Represents the mode 4 window."""
+
+    _attr_translation_key = "mode4_window"
+
+
+class BoostDuration(ReclaimV2HoursSensor):
+    """Represents the boost run time."""
+
+    _attr_translation_key = "boost_duration"
+
+
+class Mode8Duration(ReclaimV2HoursSensor):
+    """Represents the mode 8 run time."""
+
+    _attr_translation_key = "mode8_duration"
+
+
+class Mode8OnTemp(ReclaimV2SettingTemp):
+    """Represents the mode 8 on temp."""
+
+    _attr_translation_key = "mode8_on_temp"
+
+
+class Mode8OffTemp(ReclaimV2SettingTemp):
+    """Represents the mode 8 off temp."""
+
+    _attr_translation_key = "mode8_off_temp"
+
+
+class ControllerClock(ReclaimV2DiagnosticSensor):
+    """Represents the controller's clock, read as Home Assistant local time."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "controller_clock"
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        if hasattr(self.coordinator.data, "controller_clock"):
+            self._attr_native_value = self.coordinator.data.controller_clock.replace(
+                tzinfo=dt_util.DEFAULT_TIME_ZONE
+            )
+            self.async_write_ha_state()

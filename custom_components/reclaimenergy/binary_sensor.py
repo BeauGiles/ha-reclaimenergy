@@ -21,7 +21,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the binary_sensor platform."""
-    async_add_entities([HeatPumpSensor(coordinator=entry.runtime_data)])
+    async_add_entities(
+        [
+            HeatPumpSensor(coordinator=entry.runtime_data),
+            ProblemSensor(coordinator=entry.runtime_data),
+        ]
+    )
 
 
 class HeatPumpSensor(ReclaimV2Entity, BinarySensorEntity):
@@ -35,4 +40,17 @@ class HeatPumpSensor(ReclaimV2Entity, BinarySensorEntity):
     def _handle_coordinator_update(self) -> None:
         if hasattr(self.coordinator.data, "pump"):
             self._attr_is_on = self.coordinator.data.pump
+            self.async_write_ha_state()
+
+
+class ProblemSensor(ReclaimV2Entity, BinarySensorEntity):
+    """On when the controller reports an error code or fault flag."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_translation_key = "problem"
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        if hasattr(self.coordinator.data, "problem"):
+            self._attr_is_on = self.coordinator.data.problem
             self.async_write_ha_state()
