@@ -35,7 +35,8 @@ The `reclaimenergy.export_history` action writes the readings and fault log held
 in Reclaim Energy's cloud to CSV files in the `reclaim_export` folder of your
 Home Assistant config. It exports the last 30 days unless you give a start and
 end date. Times are the controller's local time. Long ranges make many requests,
-so avoid scheduling them. This relies on the same guest access as the Reclaim
+so avoid scheduling them. A notification then
+offers download links that work for one hour. This relies on the same guest access as the Reclaim
 app, which Reclaim could change at any time.
 
 # Installation

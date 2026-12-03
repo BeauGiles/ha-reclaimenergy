@@ -19,12 +19,12 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .download import EXPORT_FOLDER, ExportDownloadView, async_add_links
 from .history import export
 
 EXPORT_SCHEMA = vol.Schema(
     {vol.Optional("start_date"): cv.date, vol.Optional("end_date"): cv.date}
 )
-EXPORT_FOLDER = "reclaim_export"
 DEFAULT_DAYS = 30
 
 
@@ -68,8 +68,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
             ) as err:
                 raise HomeAssistantError(f"History export failed: {err}") from err
 
+        async_add_links(hass, results)
         return {"exports": results}
 
+    hass.http.register_view(ExportDownloadView)
     hass.services.async_register(
         DOMAIN,
         "export_history",
