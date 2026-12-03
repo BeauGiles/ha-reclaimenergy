@@ -59,7 +59,8 @@ async def async_setup_entry(
             ErrorTextSensor(coordinator=entry.runtime_data),
             FaultTextSensor(coordinator=entry.runtime_data),
             FirmwareVersion(coordinator=entry.runtime_data),
-            FirmwareBuild(coordinator=entry.runtime_data),
+            HardwareVersion(coordinator=entry.runtime_data),
+            TankModel(coordinator=entry.runtime_data),
             CycleDuration(coordinator=entry.runtime_data),
             CycleOnTemp(coordinator=entry.runtime_data),
             CycleOffTemp(coordinator=entry.runtime_data),
@@ -311,10 +312,16 @@ class FirmwareVersion(ReclaimV2DiagnosticSensor):
     _attr_translation_key = "firmware_version"
 
 
-class FirmwareBuild(ReclaimV2DiagnosticSensor):
-    """Represents the firmware build."""
+class HardwareVersion(ReclaimV2DiagnosticSensor):
+    """Represents the hardware version."""
 
-    _attr_translation_key = "firmware_build"
+    _attr_translation_key = "hardware_version"
+
+
+class TankModel(ReclaimV2DiagnosticSensor):
+    """Represents the configured tank model."""
+
+    _attr_translation_key = "tank_model"
 
 
 class CycleDuration(ReclaimV2HoursSensor):

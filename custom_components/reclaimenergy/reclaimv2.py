@@ -126,6 +126,28 @@ class ReclaimState:
         8: "Purging (Inactive)",
     }
 
+    # order of the tank types in the app
+    tank_models = dict(
+        enumerate(
+            [
+                "None",
+                "APS160TH",
+                "APS250TH",
+                "APS315SH",
+                "APS315TH",
+                "APS400TH",
+                "EWA-250HPT",
+                "EWA-315HPT",
+                "RE160AGLH",
+                "RE250AGLH",
+                "RE315AGLH",
+                "RE400AGLH",
+                "TS300",
+                "Other",
+            ]
+        )
+    )
+
     modbus_map = {
         "mode": (
             40964,
@@ -160,8 +182,8 @@ class ReclaimState:
         "wifi_channel": (150, lambda x: x >> 8, None),
         "error_code": (202, None, None),
         **{f"error_history_{i}": (202 + i, None, None) for i in range(1, 9)},
-        "firmware_version": (18, None, None),
-        "firmware_build": (19, None, None),
+        "hardware_version": (17, lambda x: f"{x >> 8}.{x & 0xFF}", None),
+        "tank_model": (41010, lambda x: ReclaimState.tank_models.get(x, "Unknown"), None),
         "cycle_duration": (242, hours, None),
         "cycle_on_temp": (243, half, None),
         "cycle_off_temp": (244, half, None),
@@ -205,6 +227,15 @@ class ReclaimState:
     def __init__(self, data: dict) -> None:
         """Initialise with modbus data."""
         self.data = data
+
+    @property
+    def firmware_version(self) -> str:
+        """Firmware version as the app shows it, e.g. 1.04B1."""
+        try:
+            version, build = self.data[18], self.data[19]
+        except KeyError as e:
+            raise AttributeError from e
+        return f"{version >> 8}.{version & 0xFF:02d}B{build >> 8}"
 
     @property
     def error_text(self) -> str:

@@ -95,9 +95,6 @@
             "firmware_version": {
                 "name": "Firmware Version"
             },
-            "firmware_build": {
-                "name": "Firmware Build"
-            },
             "cycle_duration": {
                 "name": "Current Cycle Run Time"
             },
@@ -130,6 +127,12 @@
             },
             "controller_clock": {
                 "name": "Controller Clock"
+            },
+            "hardware_version": {
+                "name": "Hardware Version"
+            },
+            "tank_model": {
+                "name": "Tank Model"
             }
         },
         "switch": {
