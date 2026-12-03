@@ -236,6 +236,7 @@ class ReclaimV2DiagnosticSensor(ReclaimV2SensorBase):
 class ErrorCodeSensor(ReclaimV2DiagnosticSensor):
     """Represents the current error code, with the raw error history."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "error_code"
 
     @callback
@@ -253,12 +254,14 @@ class ErrorCodeSensor(ReclaimV2DiagnosticSensor):
 class FaultFlags1Sensor(ReclaimV2DiagnosticSensor):
     """Represents the first fault flag register."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "fault_flags_1"
 
 
 class FaultFlags2Sensor(ReclaimV2DiagnosticSensor):
     """Represents the second fault flag register."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "fault_flags_2"
 
 
@@ -380,12 +383,14 @@ class Mode8Duration(ReclaimV2HoursSensor):
 class Mode8OnTemp(ReclaimV2SettingTemp):
     """Represents the mode 8 on temp."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "mode8_on_temp"
 
 
 class Mode8OffTemp(ReclaimV2SettingTemp):
     """Represents the mode 8 off temp."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "mode8_off_temp"
 
 
@@ -394,6 +399,8 @@ class ControllerClock(ReclaimV2DiagnosticSensor):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_translation_key = "controller_clock"
+    # Changes on almost every reading, so only enable it to check for drift
+    _attr_entity_registry_enabled_default = False
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -407,12 +414,14 @@ class ControllerClock(ReclaimV2DiagnosticSensor):
 class DefaultOnTemp(ReclaimV2SettingTemp):
     """Represents the default on temp setting."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "default_on_temp"
 
 
 class DefaultOffTemp(ReclaimV2SettingTemp):
     """Represents the default off temp setting."""
 
+    _attr_entity_registry_enabled_default = False
     _attr_translation_key = "default_off_temp"
 
 
