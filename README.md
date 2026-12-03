@@ -14,6 +14,10 @@ It currently exposes the following entities:
 - Power
 - Boost switch (Current boost state and ability to turn boost on and off)
 
+Diagnostic sensors report the Error Code (with history), Fault Flags and PV Input
+Status as raw controller values; their meanings are not yet mapped. Wi-Fi Signal
+and Wi-Fi Channel are disabled by default.
+
 Additional sensors and controls are also available, but disabled by default.
 
 To integrate the Power sensor into the energy dashboard, use the "Integral
