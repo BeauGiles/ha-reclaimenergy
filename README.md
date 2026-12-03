@@ -14,15 +14,14 @@ It currently exposes the following entities:
 - Power
 - Boost switch (Current boost state and ability to turn boost on and off)
 
-A Problem binary sensor, Error and Faults text sensors, the controller clock,
-firmware and hardware version, tank model, current cycle, off-peak/PV windows, boost and holiday settings, and default
-on/off temperatures are also
-reported (read-only). See [error codes](docs/error-codes.md) and the
-[register list](docs/app-registers.md).
+A Problem binary sensor, Error and Faults text sensors, firmware and hardware
+version, tank model, current cycle, off-peak/PV windows, and boost and holiday
+run times are also reported (read-only), along with PV Input Status. See
+[error codes](docs/error-codes.md) and the [register list](docs/app-registers.md).
 
-Diagnostic sensors report the Error Code (with history), Fault Flags and PV Input
-Status as raw controller values. Wi-Fi Signal
-and Wi-Fi Channel are disabled by default.
+The Error Code (with history), Fault Flags, holiday and default on/off
+temperatures, controller clock, Wi-Fi Signal and Wi-Fi Channel are disabled by
+default.
 
 Additional sensors and controls are also available, but disabled by default.
 
