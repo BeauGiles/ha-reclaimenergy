@@ -2,10 +2,11 @@
 
 from datetime import time
 import logging
+from typing import Any
 
 from homeassistant.components.time import TimeEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -36,21 +37,16 @@ class ReclaimV2TimerBase(ReclaimV2Entity, TimeEntity):
     """Represents the timer parameters of the heat pump."""
 
     _attr_entity_registry_enabled_default = False
-    _attr_native_value = time(hour=0)
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, self._attr_translation_key):
-            self._attr_native_value = time(
-                hour=getattr(self.coordinator.data, self._attr_translation_key)
-            )
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        valid = value is not None and value < 24
+        self._attr_native_value = time(hour=value) if valid else None
 
     async def async_set_value(self, value: time) -> None:
         """Set timer start."""
         if value.minute != 0 or value.second != 0:
             raise ServiceValidationError("Only whole hours are permitted")
-        await self.coordinator.api.set_value(self._attr_translation_key, value.hour)
+        await self.coordinator.async_set_value(self._attr_translation_key, value.hour)
 
 
 class Mode5Timer1Start(ReclaimV2TimerBase):

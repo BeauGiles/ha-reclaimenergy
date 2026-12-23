@@ -5,7 +5,7 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import ReclaimV2Entity
@@ -27,18 +27,16 @@ class BoostSwitch(ReclaimV2Entity, SwitchEntity):
 
     _attr_device_class = SwitchDeviceClass.SWITCH
     _attr_translation_key = "boost_switch"
+    _state_key = "boost"
     _attr_icon = "mdi:rocket"
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "boost"):
-            self._attr_is_on = self.coordinator.data.boost
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_is_on = value
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn on Boost Mode."""
-        await self.coordinator.api.set_value("boost", True)
+        await self.coordinator.async_set_value("boost", True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn off Boost Mode."""
-        await self.coordinator.api.set_value("boost", False)
+        await self.coordinator.async_set_value("boost", False)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -34,6 +35,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Reclaim Energy from a config entry."""
 
     coordinator = ReclaimV2Coordinator(hass=hass)
+    try:
+        await coordinator.async_start()
+    except OSError as err:
+        raise ConfigEntryError(
+            f"The certificate files in {hass.config.path(DOMAIN)} are missing or"
+            f" damaged. Restore them from a backup, or delete that folder and add"
+            f" the integration again ({err})"
+        ) from err
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

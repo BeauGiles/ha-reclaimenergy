@@ -3,20 +3,25 @@
 import contextlib
 from datetime import timedelta
 import logging
+from typing import Any
 
 from homeassistant.const import CONF_UNIQUE_ID
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import CONF_CACERT_PATH, CONF_CERT_PATH, CONF_KEY_PATH, DOMAIN
-from .reclaimv2 import MessageListener, ReclaimState, ReclaimV2
+from .reclaimv2 import MessageListener, ReclaimError, ReclaimState, ReclaimV2
 
 _LOGGER = logging.getLogger(__name__)
 
 STARTUP_INTERVAL = 10
 FAST_INTERVAL = 30
 SLOW_INTERVAL = 300
+
+# readings are too old to trust after three missed slow polls
+STALE_AFTER = 900
 
 # stop asking so often if the controller has not replied after 5 minutes
 STARTUP_REQUESTS = 30
@@ -37,7 +42,7 @@ class ReclaimMessageListener(MessageListener):
             self.coordinator.set_update_interval(
                 FAST_INTERVAL if running else SLOW_INTERVAL
             )
-        self.coordinator.async_set_updated_data(state)
+        self.coordinator.async_message_received(state)
 
 
 class ReclaimV2Coordinator(DataUpdateCoordinator[ReclaimState]):
@@ -60,13 +65,48 @@ class ReclaimV2Coordinator(DataUpdateCoordinator[ReclaimState]):
             self.config_entry.data[CONF_KEY_PATH],
         )
 
-        self.api.connect(ReclaimMessageListener(self))
         self._poll_seconds = None
         self._cancel_updates = None
+        self._cancel_stale = None
         self._startup_requests = 0
+
+    async def async_start(self) -> None:
+        """Connect and start polling, raising OSError if the certificates are bad."""
+        await self.api.load_certificates()
+        self.api.connect(ReclaimMessageListener(self))
+        self._restart_stale_timer()
 
         # the first reply can be missed, so ask often until a reading arrives
         self.set_update_interval(STARTUP_INTERVAL)
+
+    @callback
+    def async_message_received(self, state: ReclaimState) -> None:
+        """Merge a message into the last reading, as some carry a single register."""
+        self._restart_stale_timer()
+        previous = self.data.data if self.data else {}
+        self.async_set_updated_data(ReclaimState({**previous, **state.data}))
+
+    def _restart_stale_timer(self) -> None:
+        if self._cancel_stale:
+            self._cancel_stale()
+        self._cancel_stale = async_call_later(
+            self.hass, STALE_AFTER, self._async_mark_stale
+        )
+
+    @callback
+    def _async_mark_stale(self, _) -> None:
+        """Make the entities unavailable until the controller is heard from again."""
+        self._cancel_stale = None
+        self.async_set_update_error(
+            TimeoutError(f"nothing received for {STALE_AFTER // 60} minutes")
+        )
+
+    async def async_set_value(self, name: str, value: Any) -> None:
+        """Send a new value to the controller."""
+        try:
+            await self.api.set_value(name, value)
+        except ReclaimError as err:
+            raise HomeAssistantError(f"Command not sent to the Reclaim: {err}") from err
 
     def set_update_interval(self, seconds: int) -> None:
         """Adjust the update interval."""
@@ -99,5 +139,8 @@ class ReclaimV2Coordinator(DataUpdateCoordinator[ReclaimState]):
         if self._cancel_updates:
             self._cancel_updates()
             self._cancel_updates = None
+        if self._cancel_stale:
+            self._cancel_stale()
+            self._cancel_stale = None
         if self.api:
             await self.api.disconnect()
