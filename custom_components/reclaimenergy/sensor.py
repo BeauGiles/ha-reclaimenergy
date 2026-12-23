@@ -101,7 +101,7 @@ class RunStatusSensor(ReclaimV2SensorBase):
     """Represents the reason the heat pump is currently running."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = [*ReclaimState.run_reasons.values(), "Off"]
+    _attr_options = list(ReclaimState.run_reasons.values())
     _attr_translation_key = "run_status"
 
 

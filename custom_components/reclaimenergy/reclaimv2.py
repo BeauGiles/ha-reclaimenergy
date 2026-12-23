@@ -127,6 +127,8 @@ class ReclaimState:
     days = ["Sun", "Mon", "Tue", "Wed", "Thurs", "Fri", "Sat"]
 
     run_reasons = {
+        # sent as soon as a run ends, while the water pump is still slowing down
+        0: "Off",
         1: "On",
         2: "Boost On",
         3: "On (Legionella)",
