@@ -1,10 +1,11 @@
 """Mode selector for Heat Pump."""
 
 import logging
+from typing import Any
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import ReclaimV2Entity
@@ -31,18 +32,15 @@ class ModeSelect(ReclaimV2Entity, SelectEntity):
     """Represents the operating mode of the heat pump."""
 
     _attr_translation_key = "operating_mode"
+    _state_key = "mode"
     _attr_options = ReclaimState.modes
-    _attr_current_option = _attr_options[0]
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "mode"):
-            self._attr_current_option = self.coordinator.data.mode
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_current_option = value
 
     async def async_select_option(self, option: str) -> None:
         """Set operating mode."""
-        await self.coordinator.api.set_value("mode", option)
+        await self.coordinator.async_set_value("mode", option)
 
 
 class DaySelect(ReclaimV2Entity, SelectEntity):
@@ -50,15 +48,11 @@ class DaySelect(ReclaimV2Entity, SelectEntity):
 
     _attr_translation_key = "mode8_day"
     _attr_options = ReclaimState.days
-    _attr_current_option = _attr_options[0]
     _attr_entity_registry_enabled_default = False
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "mode8_day"):
-            self._attr_current_option = self.coordinator.data.mode8_day
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_current_option = value
 
     async def async_select_option(self, option: str) -> None:
         """Set operating mode."""
-        await self.coordinator.api.set_value("mode8_day", option)
+        await self.coordinator.async_set_value("mode8_day", option)

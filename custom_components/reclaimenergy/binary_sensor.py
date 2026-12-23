@@ -1,13 +1,14 @@
 """Binary sensor for Heat Pump State."""
 
 import logging
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import ReclaimV2Entity
@@ -34,13 +35,11 @@ class HeatPumpSensor(ReclaimV2Entity, BinarySensorEntity):
 
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     _attr_translation_key = "heatpump_state"
+    _state_key = "pump"
     _attr_icon = "mdi:heat-pump"
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "pump"):
-            self._attr_is_on = self.coordinator.data.pump
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_is_on = value
 
 
 class ProblemSensor(ReclaimV2Entity, BinarySensorEntity):
@@ -49,8 +48,5 @@ class ProblemSensor(ReclaimV2Entity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     _attr_translation_key = "problem"
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "problem"):
-            self._attr_is_on = self.coordinator.data.problem
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_is_on = value

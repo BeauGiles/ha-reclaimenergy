@@ -1,6 +1,7 @@
 """Sensors for Heat Pump Power and Temperatures."""
 
 import logging
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -16,7 +17,7 @@ from homeassistant.const import (
     UnitOfTemperature,
     UnitOfTime,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
@@ -84,13 +85,8 @@ async def async_setup_entry(
 class ReclaimV2SensorBase(ReclaimV2Entity, SensorEntity):
     """Base class for reclaim sensors."""
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, self._attr_translation_key):
-            self._attr_native_value = getattr(
-                self.coordinator.data, self._attr_translation_key
-            )
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_native_value = value
 
 
 class ReclaimV2SensorTemp(ReclaimV2SensorBase):
@@ -239,16 +235,12 @@ class ErrorCodeSensor(ReclaimV2DiagnosticSensor):
     _attr_entity_registry_enabled_default = False
     _attr_translation_key = "error_code"
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
+    def _set_state(self, value: Any) -> None:
+        super()._set_state(value)
         data = self.coordinator.data
-        history = [
-            getattr(data, f"error_history_{i}", None) for i in range(1, 9)
-        ]
-        # write acknowledgements carry a single register, so keep the old history
-        if None not in history:
-            self._attr_extra_state_attributes = {"history": history}
-        super()._handle_coordinator_update()
+        self._attr_extra_state_attributes = {
+            "history": [getattr(data, f"error_history_{i}", None) for i in range(1, 9)]
+        }
 
 
 class FaultFlags1Sensor(ReclaimV2DiagnosticSensor):
@@ -402,13 +394,10 @@ class ControllerClock(ReclaimV2DiagnosticSensor):
     # Changes on almost every reading, so only enable it to check for drift
     _attr_entity_registry_enabled_default = False
 
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        if hasattr(self.coordinator.data, "controller_clock"):
-            self._attr_native_value = self.coordinator.data.controller_clock.replace(
-                tzinfo=dt_util.DEFAULT_TIME_ZONE
-            )
-            self.async_write_ha_state()
+    def _set_state(self, value: Any) -> None:
+        self._attr_native_value = value and value.replace(
+            tzinfo=dt_util.DEFAULT_TIME_ZONE
+        )
 
 
 class DefaultOnTemp(ReclaimV2SettingTemp):

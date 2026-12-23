@@ -84,6 +84,10 @@ def obtain_aws_keys() -> tuple:
         return (identity, cert, key)
 
 
+class ReclaimError(Exception):
+    """A command could not be sent to the controller."""
+
+
 def ushort(x: int):
     """Convert python int to it's unsigned short value."""
     return x - 65536 if x & 0x8000 else x
@@ -92,6 +96,13 @@ def ushort(x: int):
 def hours(x: int) -> int:
     """Hour values are held in the high byte."""
     return x >> 8
+
+
+def option(options: list[str], index: int) -> str:
+    """Look up an option, without a low index wrapping round to the last ones."""
+    if index < 0:
+        raise IndexError(index)
+    return options[index]
 
 
 def half(x: int) -> float:
@@ -156,13 +167,10 @@ class ReclaimState:
     modbus_map = {
         "mode": (
             40964,
-            lambda x: ReclaimState.modes[x - 2],
+            lambda x: option(ReclaimState.modes, x - 2),
             lambda x: ReclaimState.modes.index(x) + 2,
         ),
-        "run_status": (
-            240,
-            lambda x: ReclaimState.run_reasons.get(x, "Off"), None
-        ),
+        "run_reason": (240, None, None),
         "pump": (200, None, None),
         "case": (50, lambda x: ushort(x) / 2, None),
         "water": (79, lambda x: ushort(x) / 2, None),
@@ -213,25 +221,25 @@ class ReclaimState:
         "clock_hour": (65299, None, None),
         "clock_minute": (65300, None, None),
         "clock_second": (65305, None, None),
-        "mode5_timer1_start": (40971, lambda x: int(x / 256), lambda x: x * 256),
-        "mode5_timer1_duration": (40972, lambda x: int(x / 256), lambda x: x * 256),
-        "mode5_timer2_start": (40973, lambda x: int(x / 256), lambda x: x * 256),
-        "mode5_timer2_duration": (40974, lambda x: int(x / 256), lambda x: x * 256),
-        "mode5_timer2_on_temp": (40975, lambda x: x / 2, lambda x: x * 2),
-        "mode6_timer1_start": (40976, lambda x: int(x / 256), lambda x: x * 256),
-        "mode6_timer1_duration": (40977, lambda x: int(x / 256), lambda x: x * 256),
-        "mode6_timer2_start": (40991, lambda x: int(x / 256), lambda x: x * 256),
-        "mode6_timer2_duration": (40992, lambda x: int(x / 256), lambda x: x * 256),
-        "mode6_timer2_on_temp": (40978, lambda x: x / 2, lambda x: x * 2),
-        "mode6_timer2_off_temp": (40979, lambda x: x / 2, lambda x: x * 2),
-        "mode7_start": (40980, lambda x: int(x / 256), lambda x: x * 256),
-        "mode7_duration": (40981, lambda x: int(x / 256), lambda x: x * 256),
+        "mode5_timer1_start": (40971, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode5_timer1_duration": (40972, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode5_timer2_start": (40973, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode5_timer2_duration": (40974, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode5_timer2_on_temp": (40975, lambda x: x / 2, lambda x: round(x * 2)),
+        "mode6_timer1_start": (40976, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode6_timer1_duration": (40977, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode6_timer2_start": (40991, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode6_timer2_duration": (40992, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode6_timer2_on_temp": (40978, lambda x: x / 2, lambda x: round(x * 2)),
+        "mode6_timer2_off_temp": (40979, lambda x: x / 2, lambda x: round(x * 2)),
+        "mode7_start": (40980, lambda x: int(x / 256), lambda x: int(x) * 256),
+        "mode7_duration": (40981, lambda x: int(x / 256), lambda x: int(x) * 256),
         "mode8_day": (
             41000,
-            lambda x: ReclaimState.days[x - 1],
+            lambda x: option(ReclaimState.days, x - 1),
             lambda x: ReclaimState.days.index(x) + 1,
         ),
-        "mode8_start": (41001, lambda x: int(x / 256), lambda x: x * 256),
+        "mode8_start": (41001, lambda x: int(x / 256), lambda x: int(x) * 256),
     }
 
     def __init__(self, data: dict) -> None:
@@ -246,6 +254,14 @@ class ReclaimState:
         except KeyError as e:
             raise AttributeError from e
         return f"{version >> 8}.{version & 0xFF:02d}B{build >> 8}"
+
+    @property
+    def run_status(self) -> str | None:
+        """Why the heat pump is running, or None if the reason is not known."""
+        reason = self.run_reasons.get(self.run_reason)
+        if reason is None and not self.pump:
+            return "Off"
+        return reason
 
     @property
     def error_text(self) -> str:
@@ -343,6 +359,7 @@ class ReclaimV2:
         self._client = None
         self._connected = False
         self._listener_task = None
+        self._tls_context = None
 
         hexid = f"{self.unique_id:#016x}"[2:-2]
         self.subscribe_topic = f"dontek{hexid}/status/psw"
@@ -351,6 +368,11 @@ class ReclaimV2:
     def connect(self, listener: MessageListener) -> None:
         """Connect to MQTT server and subscribe for updates."""
         self._listener_task = asyncio.create_task(self._listen(listener))
+
+    async def load_certificates(self) -> None:
+        """Load the certificate files, raising OSError if they are not usable."""
+        loop = asyncio.get_running_loop()
+        self._tls_context = await loop.run_in_executor(None, self._create_tls_context)
 
     def _create_tls_context(self):
         tls_context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
@@ -361,14 +383,11 @@ class ReclaimV2:
         return tls_context
 
     async def _listen(self, listener: MessageListener):
-        loop = asyncio.get_running_loop()
-        tls_context = await loop.run_in_executor(None, self._create_tls_context)
-
         self._connected = True
         while self._connected:
             try:
                 async with aiomqtt.Client(
-                    hostname=AWS_HOSTNAME, port=AWS_PORT, tls_context=tls_context
+                    hostname=AWS_HOSTNAME, port=AWS_PORT, tls_context=self._tls_context
                 ) as self._client:
                     _LOGGER.debug("Connected, subscribing to %s", self.subscribe_topic)
                     await self._client.subscribe(self.subscribe_topic)
@@ -442,32 +461,27 @@ class ReclaimV2:
                 _LOGGER.error("Error publishing update request: %s", e)
 
     async def set_value(self, name: str, value: Any) -> None:
-        """Send MQTT message to turn on boost mode."""
-        if not self._connected:
-            _LOGGER.warning("Not connected")
-            return
+        """Send a new value, raising ReclaimError if it could not be sent."""
+        register, _, encode = ReclaimState.modbus_map[name]
+        if not encode:
+            raise ReclaimError(f"{name} is read only")
+        if not self._client:
+            raise ReclaimError("not connected to the Reclaim cloud")
 
-        entry = ReclaimState.modbus_map[name]
-        if not entry[2]:
-            _LOGGER.warning("This value is readonly and cannot be set")
-            return
-
-        if self._client:
-            try:
-                value = entry[2](value)
-                await self._client.publish(
-                    self.command_topic,
-                    json.dumps(
-                        {
-                            "messageId": "write",
-                            "modbusReg": entry[0],
-                            "modbusVal": [value],
-                        }
-                    ),
-                    qos=1,
-                )
-            except aiomqtt.exceptions.MqttError as e:
-                _LOGGER.error("Error publishing value request: %s", e)
+        try:
+            await self._client.publish(
+                self.command_topic,
+                json.dumps(
+                    {
+                        "messageId": "write",
+                        "modbusReg": register,
+                        "modbusVal": [encode(value)],
+                    }
+                ),
+                qos=1,
+            )
+        except aiomqtt.exceptions.MqttError as e:
+            raise ReclaimError(str(e)) from e
 
 
 async def main():
